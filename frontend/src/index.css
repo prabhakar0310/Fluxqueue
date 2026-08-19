@@ -1,0 +1,256 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* HSL Color Palette - Dark Premium Theme */
+  --bg-primary: 220 20% 8%; /* Very dark blue-gray */
+  --bg-secondary: 220 20% 12%;
+  --bg-tertiary: 220 20% 16%;
+  
+  --text-primary: 210 40% 98%;
+  --text-secondary: 215 20% 65%;
+  --text-muted: 215 15% 45%;
+
+  --accent-primary: 250 85% 65%; /* Soft vivid purple */
+  --accent-secondary: 290 80% 65%; /* Vivid pink/purple */
+  --accent-glow: 250 85% 65%;
+  
+  --status-queued: 210 100% 60%;
+  --status-leased: 45 100% 50%;
+  --status-succeeded: 145 75% 45%;
+  --status-failed: 0 85% 60%;
+  --status-dead: 0 0% 40%;
+  
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  
+  --shadow-glow: 0 0 20px -5px hsl(var(--accent-glow) / 0.4);
+  --shadow-card: 0 4px 20px -2px rgba(0,0,0,0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: hsl(var(--bg-primary));
+  color: hsl(var(--text-primary));
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-glow {
+  0% { box-shadow: 0 0 10px -5px hsl(var(--accent-glow) / 0.5); }
+  50% { box-shadow: 0 0 25px 2px hsl(var(--accent-glow) / 0.8); }
+  100% { box-shadow: 0 0 10px -5px hsl(var(--accent-glow) / 0.5); }
+}
+
+/* Layout */
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid hsl(var(--bg-tertiary));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, hsl(var(--accent-primary)), hsl(var(--accent-secondary)));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Cards & Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+  animation: fadeIn 0.4s ease-out;
+}
+
+.stat-card {
+  background: hsl(var(--bg-secondary));
+  border: 1px solid hsl(var(--bg-tertiary));
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+  border-color: hsl(var(--text-muted) / 0.3);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 2px;
+  background: linear-gradient(90deg, hsl(var(--accent-primary)), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.stat-card:hover::before {
+  opacity: 1;
+}
+
+.stat-title {
+  color: hsl(var(--text-secondary));
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: hsl(var(--text-primary));
+}
+
+/* Job List */
+.section-header {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.job-list {
+  background: hsl(var(--bg-secondary));
+  border: 1px solid hsl(var(--bg-tertiary));
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.job-item {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  align-items: center;
+  border-bottom: 1px solid hsl(var(--bg-tertiary));
+  transition: background-color 0.2s;
+}
+
+.job-item:last-child {
+  border-bottom: none;
+}
+
+.job-item:hover {
+  background-color: hsl(var(--bg-tertiary) / 0.5);
+}
+
+.job-id {
+  font-family: monospace;
+  color: hsl(var(--text-secondary));
+  font-size: 0.875rem;
+}
+
+.job-queue {
+  font-weight: 500;
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.status-badge.queued { background: hsl(var(--status-queued) / 0.15); color: hsl(var(--status-queued)); }
+.status-badge.leased { background: hsl(var(--status-leased) / 0.15); color: hsl(var(--status-leased)); }
+.status-badge.succeeded { background: hsl(var(--status-succeeded) / 0.15); color: hsl(var(--status-succeeded)); }
+.status-badge.failed, .status-badge.retry_scheduled { background: hsl(var(--status-failed) / 0.15); color: hsl(var(--status-failed)); }
+.status-badge.dead_lettered { background: hsl(var(--status-dead) / 0.15); color: hsl(var(--text-muted)); }
+
+/* Buttons */
+.btn {
+  background: transparent;
+  color: hsl(var(--text-primary));
+  border: 1px solid hsl(var(--bg-tertiary));
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: inherit;
+}
+
+.btn:hover {
+  background: hsl(var(--bg-tertiary));
+  border-color: hsl(var(--text-muted));
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, hsl(var(--accent-primary)), hsl(var(--accent-secondary)));
+  border: none;
+  color: white;
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow: 0 0 25px -2px hsl(var(--accent-glow) / 0.6);
+}
+
+.btn-icon {
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: hsl(var(--text-muted));
+}
+
+.empty-state svg {
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}

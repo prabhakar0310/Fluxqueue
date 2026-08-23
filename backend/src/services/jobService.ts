@@ -149,27 +149,32 @@ export class JobService {
    */
   static async recoverLeases() {
     const now = new Date();
-    // Find jobs that are LEASED but leasedUntil has passed
-    const expiredJobs = await prisma.job.findMany({
-      where: {
-        state: 'LEASED',
-        leasedUntil: { lt: now }
+    let recoveredCount = 0;
+
+    await prisma.$transaction(async (tx) => {
+      // Find jobs that are LEASED but leasedUntil has passed, lock them securely
+      const expiredJobs = await tx.$queryRaw<any[]>`
+        SELECT id, "retriesCount", "maxRetries" FROM "Job"
+        WHERE state = 'LEASED' AND "leasedUntil" < ${now}
+        FOR UPDATE SKIP LOCKED
+      `;
+
+      for (const job of expiredJobs) {
+        const isDeadLetter = job.retriesCount >= job.maxRetries;
+        await tx.job.update({
+          where: { id: job.id },
+          data: {
+            state: isDeadLetter ? 'DEAD_LETTERED' : 'QUEUED',
+            error: 'Lease expired (worker crash)',
+            retriesCount: job.retriesCount + 1,
+            leaseHolder: null,
+            leasedUntil: null
+          }
+        });
+        recoveredCount++;
       }
     });
 
-    for (const job of expiredJobs) {
-      const isDeadLetter = job.retriesCount >= job.maxRetries;
-      await prisma.job.update({
-        where: { id: job.id, state: 'LEASED' },
-        data: {
-          state: isDeadLetter ? 'DEAD_LETTERED' : 'QUEUED',
-          error: 'Lease expired (worker crash)',
-          retriesCount: job.retriesCount + 1,
-          leaseHolder: null,
-          leasedUntil: null
-        }
-      });
-    }
-    return expiredJobs.length;
+    return recoveredCount;
   }
 }

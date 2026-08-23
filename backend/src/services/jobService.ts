@@ -40,33 +40,32 @@ export class JobService {
 
   /**
    * Leases a job for a worker (Dispatch)
+   * Uses FOR UPDATE SKIP LOCKED for true concurrency safety —
+   * concurrent workers will each get a different job without blocking.
    */
   static async leaseJob(queueId: string, workerId: string) {
-    // We use a transaction to safely pick and lease a job
     return prisma.$transaction(async (tx) => {
-      // Find highest priority, runnable job
-      const job = await tx.job.findFirst({
-        where: {
-          queueId,
-          state: 'QUEUED',
-          runAt: { lte: new Date() }
-        },
-        orderBy: [
-          { priority: 'desc' },
-          { runAt: 'asc' }
-        ],
-        // Lock the row to prevent concurrent workers from leasing it
-        // Note: Raw query is needed for SKIP LOCKED if we want pure concurrency safety, 
-        // but for MVP Prisma transaction + findFirst + update is acceptable if isolation level is Serializable
-      });
+      // Atomically pick the highest priority, runnable job and lock it.
+      // SKIP LOCKED means if another worker already locked a row, we skip it.
+      const now = new Date();
+      const candidates = await tx.$queryRaw<any[]>`
+        SELECT id FROM "Job"
+        WHERE "queueId" = ${queueId}
+          AND state = 'QUEUED'
+          AND "runAt" <= ${now}
+        ORDER BY priority DESC, "runAt" ASC
+        LIMIT 1
+        FOR UPDATE SKIP LOCKED
+      `;
 
-      if (!job) return null;
+      if (candidates.length === 0) return null;
 
+      const jobId = candidates[0].id;
       const leaseToken = crypto.randomBytes(16).toString('hex');
       const leasedUntil = new Date(Date.now() + LEASE_DURATION_SEC * 1000);
 
       const updatedJob = await tx.job.update({
-        where: { id: job.id, state: 'QUEUED' },
+        where: { id: jobId },
         data: {
           state: 'LEASED',
           leaseHolder: workerId,
@@ -75,11 +74,9 @@ export class JobService {
       });
 
       // Save lease token in Redis to verify heartbeats/completion
-      await redis.set(`lease:${job.id}`, leaseToken, 'EX', LEASE_DURATION_SEC);
+      await redis.set(`lease:${jobId}`, leaseToken, 'EX', LEASE_DURATION_SEC);
 
       return { job: updatedJob, leaseToken };
-    }, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable
     });
   }
 

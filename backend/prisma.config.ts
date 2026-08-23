@@ -1,8 +1,7 @@
 import { defineConfig } from '@prisma/config';
-import { PrismaClient } from '@prisma/client';
 
 export default defineConfig({
   datasource: {
-    url: process.env.DATABASE_URL,
+    url: process.env.DATABASE_URL || 'postgresql://flux:password@localhost:5432/fluxqueue?schema=public',
   },
 });
